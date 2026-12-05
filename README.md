@@ -6,11 +6,11 @@ SQLite file on your machine.
 
 ## Setup (once)
 
-Requires Python 3.9+.
+Requires Python 3.14+
 
 ```bash
 cd ~/household-budget
-python3 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 

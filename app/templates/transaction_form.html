@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if tx else 'Add' }} transaction{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ 'Edit transaction' if tx else 'Add transaction' }}</h1></div>
+
+<section class="card form-card">
+  <form method="post" class="form">
+    <label>Date
+      <input type="date" name="date" value="{{ values.date }}" required>
+    </label>
+    <label>Amount
+      <div class="input-prefix"><span>$</span>
+        <input type="text" name="amount" value="{{ values.amount }}" inputmode="decimal"
+               placeholder="0.00" required autofocus>
+      </div>
+    </label>
+    <label>Category
+      <select name="category_id" required>
+        <option value="">Choose…</option>
+        {% for group, label in [('expense', 'Expenses'), ('income', 'Income')] %}
+          <optgroup label="{{ label }}">
+            {% for c in categories if c.kind == group %}
+              <option value="{{ c.id }}" {% if c.id == values.category_id %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label><span>Description <span class="muted">(optional)</span></span>
+      <input type="text" name="description" value="{{ values.description }}" maxlength="200" placeholder="e.g. Weekly groceries">
+    </label>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if tx else 'Add' }}</button>
+      {% if not tx %}<button class="btn" type="submit" name="add_another" value="1">Add &amp; add another</button>{% endif %}
+      <a class="btn btn-ghost" href="{{ url_for('transactions.index', month=(values.date or '')[:7] or None) }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

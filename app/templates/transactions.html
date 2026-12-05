@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Transactions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Transactions · {{ month|month_label }}</h1>
+  {% set endpoint = 'transactions.index' %}{% set extra = {'kind': kind, 'category_id': category_id} %}
+  {% include "partials/month_nav.html" %}
+</div>
+
+<form method="get" class="filters">
+  <input type="hidden" name="month" value="{{ month }}">
+  <label>Type
+    <select name="kind" onchange="this.form.submit()">
+      <option value="">All</option>
+      <option value="income" {% if kind == 'income' %}selected{% endif %}>Income</option>
+      <option value="expense" {% if kind == 'expense' %}selected{% endif %}>Expenses</option>
+    </select>
+  </label>
+  <label>Category
+    <select name="category_id" onchange="this.form.submit()">
+      <option value="">All categories</option>
+      {% for c in categories %}
+        <option value="{{ c.id }}" {% if c.id == category_id %}selected{% endif %}>{{ c.name }}{% if c.archived %} (archived){% endif %}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <noscript><button class="btn">Filter</button></noscript>
+  <div class="filter-totals">
+    <span>In <strong>{{ income|money }}</strong></span>
+    <span>Out <strong>{{ expense|money }}</strong></span>
+  </div>
+</form>
+
+<section class="card">
+  {% if rows %}
+  <table class="table">
+    <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead>
+    <tbody>
+      {% for t in rows %}
+      <tr>
+        <td class="nowrap">{{ t.date }}</td>
+        <td>{{ t.description or '—' }}</td>
+        <td>{{ t.category_name }}</td>
+        <td class="num {{ t.kind }}">{% if t.kind == 'income' %}+{% else %}&minus;{% endif %}{{ t.amount_cents|money }}</td>
+        <td class="actions">
+          <a href="{{ url_for('transactions.edit', tx_id=t.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('transactions.delete', tx_id=t.id) }}"
+                onsubmit="return confirm('Delete this transaction?')">
+            <button class="link-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="empty">No transactions match. <a href="{{ url_for('transactions.new') }}">Add one</a></p>
+  {% endif %}
+</section>
+{% endblock %}

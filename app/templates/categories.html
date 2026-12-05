@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Categories</h1></div>
+
+<section class="card">
+  <h2>Add a category</h2>
+  <form method="post" action="{{ url_for('categories.create') }}" class="inline-form">
+    <input type="text" name="name" placeholder="Category name" maxlength="50" required aria-label="Category name">
+    <select name="kind" aria-label="Type">
+      <option value="expense">Expense</option>
+      <option value="income">Income</option>
+    </select>
+    <button class="btn btn-primary">Add</button>
+  </form>
+</section>
+
+{% for group, label in [('expense', 'Expense categories'), ('income', 'Income categories')] %}
+<section class="card">
+  <h2>{{ label }}</h2>
+  <table class="table">
+    <thead><tr><th>Name</th><th class="num">Transactions</th><th></th></tr></thead>
+    <tbody>
+    {% for c in categories if c.kind == group %}
+      <tr class="{% if c.archived %}archived{% endif %}">
+        <td>
+          <form method="post" action="{{ url_for('categories.rename', category_id=c.id) }}" class="inline-form">
+            <input type="text" name="name" value="{{ c.name }}" maxlength="50" required aria-label="Name for {{ c.name }}">
+            <button class="btn btn-ghost btn-sm">Rename</button>
+          </form>
+          {% if c.archived %}<span class="badge">Archived</span>{% endif %}
+        </td>
+        <td class="num">{{ usage.get(c.id, 0) }}</td>
+        <td class="actions">
+          <form method="post" action="{{ url_for('categories.archive', category_id=c.id) }}">
+            <input type="hidden" name="archived" value="{{ '0' if c.archived else '1' }}">
+            <button class="btn btn-ghost btn-sm">{{ 'Restore' if c.archived else 'Archive' }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+<p class="muted small">Archived categories are hidden when you add new transactions. Their past transactions are kept.</p>
+{% endblock %}

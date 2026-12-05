@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Budgets{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Budgets · {{ month|month_label }}</h1>
+  {% set endpoint = 'budgets.index' %}{% include "partials/month_nav.html" %}
+</div>
+
+{% if can_copy %}
+<form method="post" action="{{ url_for('budgets.copy') }}" class="copy-bar">
+  <input type="hidden" name="month" value="{{ month }}">
+  <span class="muted">Fill in empty categories with last month's amounts.</span>
+  <button class="btn">Copy last month's budgets</button>
+</form>
+{% endif %}
+
+<section class="card">
+  <form method="post" action="{{ url_for('budgets.save') }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <table class="table">
+      <thead><tr><th>Category</th><th class="num">Spent so far</th><th class="num">Monthly limit</th></tr></thead>
+      <tbody>
+        {% for c in categories %}
+        <tr>
+          <td>{{ c.name }}</td>
+          <td class="num muted">{{ spent.get(c.id, 0)|money }}</td>
+          <td class="num">
+            <div class="input-prefix input-sm"><span>$</span>
+              <input type="text" name="limit_{{ c.id }}" value="{{ budgets.get(c.id)|money_input }}"
+                     inputmode="decimal" placeholder="No budget" aria-label="Budget for {{ c.name }}">
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><th>Total budgeted</th><th></th><th class="num">{{ total_budget|money }}</th></tr></tfoot>
+    </table>
+    <div class="form-actions">
+      <button class="btn btn-primary">Save budgets</button>
+      <span class="muted small">Leave a field empty for no budget.</span>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Reports</h1>
+</div>
+
+{# One filter row above all charts #}
+<div class="filters">
+  {% set endpoint = 'reports.index' %}{% set extra = {'range': range_key} %}
+  {% include "partials/month_nav.html" %}
+  <form method="get">
+    <input type="hidden" name="month" value="{{ month }}">
+    <label>Trend range
+      <select name="range" onchange="this.form.submit()">
+        {% for k, label in ranges.items() %}<option value="{{ k }}" {% if k == range_key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button class="btn">Apply</button></noscript>
+  </form>
+</div>
+
+<section class="card viz-root">
+  <div class="card-head">
+    <div>
+      <h2>Income vs. spending</h2>
+      <p class="subtitle">{{ report.range_label }} through {{ report.month_label }} ·
+        net {{ report.range_totals.net|money }}</p>
+    </div>
+  </div>
+  {% if report.range_totals.income or report.range_totals.expense %}
+    <div class="legend" aria-hidden="true">
+      <span><i class="key key-bar" style="background: var(--series-1)"></i>Income</span>
+      <span><i class="key key-bar" style="background: var(--series-2)"></i>Spending</span>
+      <span><i class="key key-line" style="background: var(--series-3)"></i>Net (income − spending)</span>
+    </div>
+    <div class="chart-box" style="height: 320px"><canvas id="trendChart" role="img"
+      aria-label="Monthly income, spending and net. Values are in the table below."></canvas></div>
+  {% else %}
+    <p class="empty">No transactions in this range yet.</p>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="card viz-root">
+    <h2>Spending by category</h2>
+    <p class="subtitle">{{ report.month_label }}</p>
+    {% if report.by_category %}
+      <div class="chart-box" style="height: {{ report.by_category|length * 36 + 48 }}px"><canvas id="categoryChart" role="img"
+        aria-label="Spending by category for {{ report.month_label }}. Values are in the table below."></canvas></div>
+    {% else %}
+      <p class="empty">No spending recorded for {{ report.month_label }}.</p>
+    {% endif %}
+  </section>
+
+  <section class="card viz-root">
+    <h2>Budget vs. actual</h2>
+    <p class="subtitle">{{ report.month_label }}</p>
+    {% if report.budget_vs_actual %}
+      <div class="legend" aria-hidden="true">
+        <span><i class="key key-bar" style="background: var(--budget)"></i>Budget</span>
+        <span><i class="key key-bar" style="background: var(--series-2)"></i>Spent</span>
+      </div>
+      <div class="chart-box" style="height: {{ report.budget_vs_actual|length * 52 + 48 }}px"><canvas id="budgetChart" role="img"
+        aria-label="Budget versus actual spending by category. Values are in the table below."></canvas></div>
+    {% else %}
+      <p class="empty">No budgets set for {{ report.month_label }}. <a href="{{ url_for('budgets.index', month=month) }}">Set budgets</a></p>
+    {% endif %}
+  </section>
+</div>
+
+{# Table view: the same numbers as the charts #}
+<section class="card">
+  <h2>Monthly summary</h2>
+  <table class="table">
+    <thead><tr><th>Month</th><th class="num">Income</th><th class="num">Spending</th><th class="num">Net</th></tr></thead>
+    <tbody>
+      {% for s in report.trend %}
+      <tr><td>{{ s.label }}</td><td class="num">{{ s.income|money }}</td><td class="num">{{ s.expense|money }}</td>
+        <td class="num {% if s.net < 0 %}neg{% endif %}">{{ s.net|money }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Total</th><th class="num">{{ report.range_totals.income|money }}</th>
+      <th class="num">{{ report.range_totals.expense|money }}</th>
+      <th class="num {% if report.range_totals.net < 0 %}neg{% endif %}">{{ report.range_totals.net|money }}</th></tr></tfoot>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Categories · {{ report.month_label }}</h2>
+  {% set bva = {} %}{% for r in report.budget_vs_actual %}{% set _ = bva.update({r.name: r}) %}{% endfor %}
+  <table class="table">
+    <thead><tr><th>Category</th><th class="num">Spent</th><th class="num">Budget</th><th class="num">Remaining</th></tr></thead>
+    <tbody>
+      {% for c in report.by_category %}
+        {% set b = bva.get(c.name) %}
+        <tr><td>{{ c.name }}</td><td class="num">{{ c.spent|money }}</td>
+          <td class="num">{{ b.budget|money if b else '—' }}</td>
+          <td class="num {% if b and b.remaining < 0 %}neg{% endif %}">{{ b.remaining|money if b else '—' }}</td></tr>
+      {% endfor %}
+      {% for r in report.budget_vs_actual if r.spent == 0 %}
+        <tr><td>{{ r.name }}</td><td class="num">{{ 0|money }}</td><td class="num">{{ r.budget|money }}</td><td class="num">{{ r.remaining|money }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<script id="report-data" type="application/json">{{ report|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='charts.js') }}"></script>
+{% endblock %}
